@@ -19,9 +19,19 @@ namespace M3D_ISICG
 		_setupGL();
 	}
 
-	void TriangleMesh::render( const GLuint p_glProgram ) const {
+	void TriangleMesh::render( const GLuint p_glProgram) const {
+		GLint uAmbient = glGetUniformLocation( p_glProgram, "uAmbiant" );
+		GLint uDiffuse = glGetUniformLocation( p_glProgram, "uDiffuse" );
+
+		glProgramUniform3f(
+			p_glProgram, uAmbient, _material._ambient[ 0 ], _material._ambient[ 1 ], _material._ambient[ 2 ] );
+
+		glProgramUniform3f(
+			p_glProgram, uDiffuse, _material._diffuse[ 0 ], _material._diffuse[ 1 ], _material._diffuse[ 2 ] );
+
 		glBindVertexArray( _vao );
 		glDrawElements( GL_TRIANGLES, _indices.size(), GL_UNSIGNED_INT, 0 );
+		
 		glBindVertexArray( 0 );
 	}
 

@@ -5,6 +5,7 @@
 #include "define.hpp"
 #include <iostream>
 #include <vector>
+#include "common/camera.hpp"
 
 namespace M3D_ISICG
 {

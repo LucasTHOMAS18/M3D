@@ -7,8 +7,15 @@ layout( location = 3 ) in vec3 aVertexTangent;
 layout( location = 4 ) in vec3 aVertexBitagent;
 
 uniform mat4 uMVPMatrix; // Projection * View * Model
+uniform mat4 uModelView;
+uniform mat3 uNormalMatrix;
+
+out vec3 vNormal;
+out vec3 vPosition; 
 
 void main()
 {
+	vNormal = uNormalMatrix * aVertexNormal;
+	vPosition = ( uModelView * vec4( aVertexPosition, 1.f ) ).xyz;
 	gl_Position = uMVPMatrix * vec4( aVertexPosition, 1.f );
 }

@@ -17,7 +17,17 @@ namespace M3D_ISICG
 	}
 
 	void LabWork4::render() { glClear( GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT );
+		
+		glm::mat4 modelView	   = _camera.getViewMatrix() * bunny._transformation;
+		glm::mat3 normalMatrix = glm::transpose( glm::inverse( glm::mat3( modelView ) ) );
+
+		GLint uNormalMatrixLocation = glGetUniformLocation( _program, "uNormalMatrix" );
+		GLint uModelViewLocation	= glGetUniformLocation( _program, "uModelView" );
+
+		glProgramUniformMatrix3fv( _program, uNormalMatrixLocation, 1, false, glm::value_ptr( normalMatrix ) );
+		glProgramUniformMatrix4fv( _program, uModelViewLocation, 1, false, glm::value_ptr( modelView ) );
 		_updateMvpMatrix();
+
 		bunny.render(_program);
 	}
 
@@ -161,6 +171,8 @@ namespace M3D_ISICG
 	}
 
 	void LabWork4::_updateMvpMatrix() { 
-		glProgramUniformMatrix4fv( _program, _mvpMatrixLocation, 1, false, glm::value_ptr(_camera.getMvpMatrix()));
+		glProgramUniformMatrix4fv( _program, _mvpMatrixLocation, 1, false, glm::value_ptr( 
+			_camera.getProjectionMatrix() * _camera.getViewMatrix() * bunny._transformation
+		) );
 	}
 } // namespace M3D_ISICG

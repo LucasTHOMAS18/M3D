@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "M3D_ISICG\\x64\\Debug\\material.obj",
+            "outputs": [
+                "M3D_ISICG\\x64\\Debug\\material.h.obj.dt.module.json",
+                "M3D_ISICG\\x64\\Debug\\material.h.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}
