@@ -43,7 +43,10 @@ namespace M3D_ISICG
 		float _cameraSpeed		 = 0.1f;
 		float _cameraSensitivity = 0.1f;
 
-		TriangleMeshModel bunny;
+		TriangleMeshModel _model;
+
+		Vec3f  _lightPosition = Vec3f( 1.5f, 1.8f, -0.4f ); // En World space, au dessus de la table
+		GLuint _lightPositionLocation;
 	};
 } // namespace M3D_ISICG
 

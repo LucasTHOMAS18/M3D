@@ -18,7 +18,7 @@ namespace M3D_ISICG
 
 	void LabWork4::render() { glClear( GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT );
 		
-		glm::mat4 modelView	   = _camera.getViewMatrix() * bunny._transformation;
+		glm::mat4 modelView	   = _camera.getViewMatrix() * _model._transformation;
 		glm::mat3 normalMatrix = glm::transpose( glm::inverse( glm::mat3( modelView ) ) );
 
 		GLint uNormalMatrixLocation = glGetUniformLocation( _program, "uNormalMatrix" );
@@ -26,9 +26,13 @@ namespace M3D_ISICG
 
 		glProgramUniformMatrix3fv( _program, uNormalMatrixLocation, 1, false, glm::value_ptr( normalMatrix ) );
 		glProgramUniformMatrix4fv( _program, uModelViewLocation, 1, false, glm::value_ptr( modelView ) );
+
+		// Lumiere en View space
+		Vec3f lightPosition = Vec3f( _camera.getViewMatrix() * Vec4f( _lightPosition, 1.f ) );
+		glProgramUniform3fv( _program, _lightPositionLocation, 1, glm::value_ptr( lightPosition ) );
 		_updateMvpMatrix();
 
-		bunny.render(_program);
+		_model.render(_program);
 	}
 
 	bool LabWork4::init() {
@@ -95,21 +99,26 @@ namespace M3D_ISICG
 		// Camera
 		_initCamera();
 
-		// Load bunny
-		bunny = TriangleMeshModel();
-		bunny.load( "bunny.obj", "data/models/bunny.obj" );
+		// Load conference
+		_model = TriangleMeshModel();
+		_model.load( "conference", "data/models/conference/conference.obj" );
+		_model._transformation = glm::scale( MAT4F_ID, Vec3f( 0.003f ) );
+
+		_lightPositionLocation = glGetUniformLocation( _program, "uLightPosition" );
 
 		std::cout << "Done!" << std::endl;
 		return true; 
 	}
 
 	void LabWork4::displayUI() {
-		ImGui::Begin( "Settings lab work 3" );
+		ImGui::Begin( "Settings lab work 4" );
 		
 		if ( ImGui::SliderFloat( "FOV", &_fovy, 0.f, 180.f ) )
 		{
 			_camera.setFovy( _fovy );
 		}
+
+		ImGui::DragFloat3( "Lumiere", glm::value_ptr( _lightPosition ), 0.05f );
 
 		ImGui::End();
 	}
@@ -172,7 +181,7 @@ namespace M3D_ISICG
 
 	void LabWork4::_updateMvpMatrix() { 
 		glProgramUniformMatrix4fv( _program, _mvpMatrixLocation, 1, false, glm::value_ptr( 
-			_camera.getProjectionMatrix() * _camera.getViewMatrix() * bunny._transformation
+			_camera.getProjectionMatrix() * _camera.getViewMatrix() * _model._transformation
 		) );
 	}
 } // namespace M3D_ISICG

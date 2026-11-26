@@ -22,12 +22,19 @@ namespace M3D_ISICG
 	void TriangleMesh::render( const GLuint p_glProgram) const {
 		GLint uAmbient = glGetUniformLocation( p_glProgram, "uAmbiant" );
 		GLint uDiffuse = glGetUniformLocation( p_glProgram, "uDiffuse" );
+		GLint uSpecular	 = glGetUniformLocation( p_glProgram, "uSpecular" );
+		GLint uShininess = glGetUniformLocation( p_glProgram, "uShininess" );
 
 		glProgramUniform3f(
 			p_glProgram, uAmbient, _material._ambient[ 0 ], _material._ambient[ 1 ], _material._ambient[ 2 ] );
 
 		glProgramUniform3f(
 			p_glProgram, uDiffuse, _material._diffuse[ 0 ], _material._diffuse[ 1 ], _material._diffuse[ 2 ] );
+
+		glProgramUniform3f(
+			p_glProgram, uSpecular, _material._specular[ 0 ], _material._specular[ 1 ], _material._specular[ 2 ] );
+
+		glProgramUniform1f( p_glProgram, uShininess, _material._shininess );
 
 		glBindVertexArray( _vao );
 		glDrawElements( GL_TRIANGLES, _indices.size(), GL_UNSIGNED_INT, 0 );
@@ -66,7 +73,7 @@ namespace M3D_ISICG
 		glVertexArrayAttribBinding( _vao, 1, 0 );
 
 		glEnableVertexArrayAttrib( _vao, 2 );
-		glVertexArrayAttribFormat( _vao, 2, 3, GL_FLOAT, GL_FALSE, offsetof( Vertex, _texCoords ) );
+		glVertexArrayAttribFormat( _vao, 2, 2, GL_FLOAT, GL_FALSE, offsetof( Vertex, _texCoords ) );
 		glVertexArrayAttribBinding( _vao, 2, 0 );
 
 		glEnableVertexArrayAttrib( _vao, 3 );

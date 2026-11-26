@@ -4,15 +4,26 @@ layout( location = 0 ) out vec4 fragColor;
 
 uniform vec3 uAmbiant;
 uniform vec3 uDiffuse;
+uniform vec3 uSpecular;
+uniform float uShininess;
+uniform vec3 uLightPosition; // En View space
 in vec3 vNormal;
 in vec3 vPosition;
 
 void main()
 {
     vec3 n = normalize(vNormal);
-    vec3 L = normalize(-vPosition);
+    vec3 V = normalize(-vPosition);
+    vec3 L = normalize(uLightPosition - vPosition);
+
+    // Retourne la normale si elle ne pointe pas vers la camera
+    if (dot(n, V) < 0.0)
+        n = -n;
 
     vec3 diffuse = uDiffuse * max(dot(n, L), 0.0);
 
-    fragColor = vec4(uAmbiant + diffuse, 1.0);
+    vec3 H = normalize(L + V);
+    vec3 specular = uSpecular * pow(max(dot(n, H), 0.0), uShininess);
+
+    fragColor = vec4(uAmbiant + diffuse + specular, 1.0);
 }
