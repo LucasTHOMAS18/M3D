@@ -30,7 +30,7 @@ namespace M3D_ISICG
 		glProgramUniformMatrix4fv( _program, uModelViewLocation, 1, false, glm::value_ptr( modelView ) );
 
 		// Lumiere en View space
-		Vec3f lightPosition = Vec3f( _camera.getViewMatrix() * Vec4f( _lightPosition, 1.f ) );
+		Vec3f lightPosition = Vec3f(0, 0, 0);
 		glProgramUniform3fv( _program, _lightPositionLocation, 1, glm::value_ptr( lightPosition ) );
 		_updateMvpMatrix();
 
@@ -104,7 +104,8 @@ namespace M3D_ISICG
 
 		// Load conference
 		_model = TriangleMeshModel();
-		_model.load( "bunny_2", "data/models/bunny2/bunny_2.obj" );
+		_model.load( "bunny_2", "data/models/sponza/sponza.obj" );
+		_model._transformation = glm::scale( MAT4F_ID, Vec3f( 0.003f ) );
 
 		_lightPositionLocation = glGetUniformLocation( _program, "uLightPosition" );
 

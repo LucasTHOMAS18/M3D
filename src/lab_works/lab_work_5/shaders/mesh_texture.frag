@@ -10,6 +10,15 @@ uniform vec3 uLightPosition; // En View space
 uniform bool uHasDiffuseMap;
 layout ( binding = 1 ) uniform sampler2D uDiffuseMap;
 
+uniform bool uHasSpecularMap;
+layout ( binding = 2 ) uniform sampler2D uSpecularMap;
+
+uniform bool uHasShininessMap;
+layout ( binding = 3 ) uniform sampler2D uShininessMap;
+
+uniform bool uHasAmbiantMap;
+layout ( binding = 4 ) uniform sampler2D uAmbiantMap;
+
 in vec3 vNormal;
 in vec3 vPosition;
 in vec2 vUV;
@@ -34,7 +43,30 @@ void main()
     vec3 diffuse = color * max(dot(n, L), 0.0);
 
     vec3 H = normalize(L + V);
-    vec3 specular = uSpecular * pow(max(dot(n, H), 0.0), uShininess);
 
-    fragColor = vec4(uAmbiant + diffuse + specular, 1.0);
+    vec3 specular;
+    float shininess;
+
+    if (uHasSpecularMap) {
+        specular = texture(uSpecularMap, vUV).xxx;
+    } else {
+        specular = uSpecular;
+    }
+
+    if (uHasShininessMap) {
+        shininess = texture(uShininessMap, vUV).x;
+    } else {
+        shininess = uShininess;
+    }
+
+    specular = specular * pow(max(dot(n, H), 0.0), shininess);
+
+    vec3 ambiant;
+    if (uHasAmbiantMap) {
+        ambiant = texture(uAmbiantMap, vUV).rgb;
+    } else {
+        ambiant = uAmbiant;
+    }
+
+    fragColor = vec4(ambiant + diffuse + specular, 1.0);
 }
