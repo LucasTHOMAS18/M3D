@@ -25,11 +25,6 @@ namespace M3D_ISICG
 		GLint uSpecular	 = glGetUniformLocation( p_glProgram, "uSpecular" );
 		GLint uShininess = glGetUniformLocation( p_glProgram, "uShininess" );
 		
-		GLint uHasDiffuseMap = glGetUniformLocation( p_glProgram, "uHasDiffuseMap" );
-		GLint uHasSpecularMap = glGetUniformLocation( p_glProgram, "uHasSpecularMap" );
-		GLint uHasShininessMap = glGetUniformLocation( p_glProgram, "uHasShininessMap" );
-		GLint uHasAmbiantMap = glGetUniformLocation( p_glProgram, "uHasAmbiantMap" );
-
 		glProgramUniform3f(
 			p_glProgram, uAmbient, _material._ambient[ 0 ], _material._ambient[ 1 ], _material._ambient[ 2 ] );
 
@@ -42,6 +37,13 @@ namespace M3D_ISICG
 		glProgramUniform1f( p_glProgram, uShininess, _material._shininess );
 
 		// Maps
+
+		GLint uHasDiffuseMap = glGetUniformLocation( p_glProgram, "uHasDiffuseMap" );
+		GLint uHasSpecularMap = glGetUniformLocation( p_glProgram, "uHasSpecularMap" );
+		GLint uHasShininessMap = glGetUniformLocation( p_glProgram, "uHasShininessMap" );
+		GLint uHasAmbiantMap = glGetUniformLocation( p_glProgram, "uHasAmbiantMap" );
+		GLint uHasNormalMap   = glGetUniformLocation( p_glProgram, "uHasNormalMap" );
+
 		glProgramUniform1i(p_glProgram, uHasDiffuseMap, _material._hasDiffuseMap);
 		if (_material._hasDiffuseMap)
 			glBindTextureUnit( 1, _material._diffuseMap._id );
@@ -58,6 +60,10 @@ namespace M3D_ISICG
 		if ( _material._hasAmbientMap )
 			glBindTextureUnit( 4, _material._ambientMap._id );
 
+		glProgramUniform1i( p_glProgram, uHasNormalMap, _material._hasNormalMap );
+		if ( _material._hasNormalMap )
+			glBindTextureUnit( 5, _material._normalMap._id );
+
 		glBindVertexArray( _vao );
 		glDrawElements( GL_TRIANGLES, _indices.size(), GL_UNSIGNED_INT, 0 );
 		
@@ -67,6 +73,7 @@ namespace M3D_ISICG
 		glBindTextureUnit( 2, 0 );
 		glBindTextureUnit( 3, 0 );
 		glBindTextureUnit( 4, 0 );
+		glBindTextureUnit( 5, 0 );
 	}
 
 	void TriangleMesh::cleanGL()
