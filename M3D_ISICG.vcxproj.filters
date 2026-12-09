@@ -109,6 +109,9 @@
     <ClCompile Include="src\lab_works\lab_work_5\lab_work_5.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\lab_works\lab_work_6\lab_work_6.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\application.hpp">

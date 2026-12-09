@@ -5,6 +5,7 @@
 #include "lab_work_3/lab_work_3.hpp"
 #include "lab_work_4/lab_work_4.hpp"
 #include "lab_work_5/lab_work_5.hpp"
+#include "lab_work_6/lab_work_6.hpp"
 
 namespace M3D_ISICG
 {
@@ -87,6 +88,21 @@ namespace M3D_ISICG
 				delete _current;			  // Delete old lab work .
 				_current = new LabWork5();	  // Create new lab work .
 				_type	 = TYPE ::LAB_WORK_5; // Update type .
+				_current->resize( w, h );	  // Update window size .
+				_current->init();			  // Don ’t forget to call init ().
+			}
+		}
+
+		if ( ImGui ::MenuItem( "Lab work 6" ) )
+		{
+			if ( _type != TYPE ::LAB_WORK_6 ) // Change only if needed .
+			{
+				// Keep window size .
+				const int w = _current->getWindowWidth();
+				const int h = _current->getWindowHeight();
+				delete _current;			  // Delete old lab work .
+				_current = new LabWork6();	  // Create new lab work .
+				_type	 = TYPE ::LAB_WORK_6; // Update type .
 				_current->resize( w, h );	  // Update window size .
 				_current->init();			  // Don ’t forget to call init ().
 			}

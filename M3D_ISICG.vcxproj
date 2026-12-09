@@ -36,6 +36,7 @@
     <ClCompile Include="src\lab_works\lab_work_3\lab_work_3.cpp" />
     <ClCompile Include="src\lab_works\lab_work_4\lab_work_4.cpp" />
     <ClCompile Include="src\lab_works\lab_work_5\lab_work_5.cpp" />
+    <ClCompile Include="src\lab_works\lab_work_6\lab_work_6.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\utils\image.cpp" />
   </ItemGroup>
