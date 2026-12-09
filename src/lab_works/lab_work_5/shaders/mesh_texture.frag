@@ -30,11 +30,12 @@ in vec3 vLightPositionTS;
 
 void main()
 {
+    vec4  diffuseColor  = uHasDiffuseMap   ? texture(uDiffuseMap,   vUV) : vec4(uDiffuse, 1.0);
+    if (diffuseColor.a < 0.5) discard;
+    
     vec3  ambiantColor  = uHasAmbiantMap   ? texture(uAmbiantMap,   vUV).rgb : uAmbiant;
-    vec3  diffuseColor  = uHasDiffuseMap   ? texture(uDiffuseMap,   vUV).rgb : uDiffuse;
     vec3  specularColor = uHasSpecularMap  ? texture(uSpecularMap,  vUV).xxx : uSpecular;
     float shininess     = uHasShininessMap ? texture(uShininessMap, vUV).x   : uShininess;
-
     
     vec3 n = uHasNormalMap ? normalize((texture(uNormalMap, vUV).xyz - 0.5) * 2.0) : vec3(0, 0, 1);
     vec3 V = normalize(-vPositionTS);
@@ -44,7 +45,7 @@ void main()
     n = dot(n, V) < 0.0 ? -n : n;
     vec3 H = normalize(L + V);
 
-    vec3 diffuse  = diffuseColor  * max(dot(n, L), 0.0);
+    vec3 diffuse  = diffuseColor.rgb  * max(dot(n, L), 0.0);
     vec3 specular = specularColor * pow(max(dot(n, H), 0.0), shininess);
 
     fragColor = vec4(ambiantColor + diffuse + specular, 1.0);

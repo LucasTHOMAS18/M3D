@@ -36,6 +36,10 @@ namespace M3D_ISICG
 		}
 		_meshes.shrink_to_fit();
 
+		std ::partition( _meshes.begin(),
+						 _meshes.end(),
+						 []( const TriangleMesh & p_mesh ) -> bool { return p_mesh._material._isOpaque; } );
+
 		std::cout << "Done! "						//
 				  << _meshes.size() << " meshes, "	//
 				  << _nbTriangles << " triangles, " //
@@ -230,6 +234,13 @@ namespace M3D_ISICG
 				material._normalMap	= texture;
 				material._hasNormalMap = true;
 			}
+		}
+
+		// =====================================================
+
+		// ===================================================== OPACITY
+		if (p_mtl->GetTextureCount(aiTextureType_OPACITY) > 0) {
+			material._isOpaque = false;
 		}
 
 		return material;
