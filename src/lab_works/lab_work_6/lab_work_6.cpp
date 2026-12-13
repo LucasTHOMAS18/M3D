@@ -15,8 +15,16 @@ namespace M3D_ISICG
 	LabWork6::~LabWork6()
 	{
 		glDeleteProgram( _geometryPassProgram );
+		glDeleteProgram( _shadingPassProgram );
+		glDeleteProgram( _postProcessProgram );
 		glDeleteFramebuffers( 1, &_FBO );
+		glDeleteFramebuffers( 1, &_postProcessFBO );
 		glDeleteTextures( 6, _gBufferTextures );
+		glDeleteTextures( 1, &_postProcessTexture );
+		glDisableVertexArrayAttrib( _quadVAO, 0 );
+		glDeleteVertexArrays( 1, &_quadVAO );
+		glDeleteBuffers( 1, &_quadVBO );
+		glDeleteBuffers( 1, &_quadEBO );
 	}
 
 	void LabWork6::render()
@@ -24,20 +32,29 @@ namespace M3D_ISICG
 		// Geometry pass
 		_geometryPass();
 
-		// Affichage texture G-Buffer
-		glNamedFramebufferReadBuffer( _FBO, GL_COLOR_ATTACHMENT0 + _selectedTexture );
-		glBlitNamedFramebuffer( _FBO,
-								0,
-								0,
-								0,
-								getWindowWidth(),
-								getWindowHeight(),
-								0,
-								0,
-								getWindowWidth(),
-								getWindowHeight(),
-								GL_COLOR_BUFFER_BIT,
-								GL_NEAREST );
+		if ( _selectedTexture == 0 )
+		{
+			// Shading et post-process
+			_shadingPass();
+			_postProcessPass();
+		}
+		else
+		{
+			// Affichage texture G-Buffer
+			glNamedFramebufferReadBuffer( _FBO, GL_COLOR_ATTACHMENT0 + ( _selectedTexture - 1 ) );
+			glBlitNamedFramebuffer( _FBO,
+									0,
+									0,
+									0,
+									getWindowWidth(),
+									getWindowHeight(),
+									0,
+									0,
+									getWindowWidth(),
+									getWindowHeight(),
+									GL_COLOR_BUFFER_BIT,
+									GL_NEAREST );
+		}
 	}
 
 	bool LabWork6::init()
@@ -51,6 +68,13 @@ namespace M3D_ISICG
 		if ( !_initGeometryPassProgram() )
 			return false;
 
+		// Programme Shading Pass
+		if ( !_initShadingPassProgram() )
+			return false;
+
+		if ( !_initPostProcessProgram() )
+			return false;
+
 		// Camera
 		_initCamera();
 
@@ -59,9 +83,14 @@ namespace M3D_ISICG
 		_model.load( "bunny_2", "data/models/sponza/sponza.obj" );
 		_model._transformation = glm::scale( MAT4F_ID, Vec3f( 0.003f ) );
 
-		// Setup G-Buffer
+		// Setup G-Buffer et Quad
 		if ( !_initGBuffer() )
 			return false;
+
+		if ( !_initPostProcessFBO() )
+			return false;
+
+		_initQuad();
 
 		std::cout << "Done!" << std::endl;
 		return true;
@@ -77,12 +106,13 @@ namespace M3D_ISICG
 		}
 
 		ImGui::DragFloat3( "Lumiere", glm::value_ptr( _lightPosition ), 0.05f );
+		ImGui::SliderFloat( "Gamma", &_gamma, 0.1f, 4.f );
 
-		// Selection texture G-Buffer
-		const char * textures[] = { "Position", "Normal", "Ambient", "Diffuse", "Specular" };
+		// Selection rendu / texture G-Buffer
+		const char * textures[] = { "Shading", "Position", "Normal", "Ambient", "Diffuse", "Specular" };
 		if ( ImGui::BeginListBox( "G-Buffer" ) )
 		{
-			for ( int i = 0; i < 5; i++ )
+			for ( int i = 0; i < 6; i++ )
 			{
 				const bool isSelected = ( _selectedTexture == i );
 				if ( ImGui::Selectable( textures[ i ], isSelected ) )
@@ -146,6 +176,28 @@ namespace M3D_ISICG
 	void LabWork6::animate( const float p_deltaTime ) {}
 
 	void LabWork6::_initBuffers() {}
+
+	bool LabWork6::_initPostProcessFBO() 
+	{
+		// Creation FBO et textures
+		glCreateFramebuffers( 1, &_postProcessFBO );
+		glCreateTextures( GL_TEXTURE_2D, 1, &_postProcessTexture );
+
+		glTextureStorage2D( _postProcessTexture, 1, GL_RGBA32F, getWindowWidth(), getWindowHeight() );
+		glTextureParameteri( _postProcessTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		glTextureParameteri( _postProcessTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+
+		glNamedFramebufferTexture( _postProcessFBO, GL_COLOR_ATTACHMENT0, _postProcessTexture, 0 );
+
+		// Verification FBO
+		if ( glCheckNamedFramebufferStatus( _postProcessFBO, GL_FRAMEBUFFER ) != GL_FRAMEBUFFER_COMPLETE )
+		{
+			std::cerr << "Error creating Post Process FBO" << std::endl;
+			return false;
+		}
+
+		return true;
+	}
 
 	bool LabWork6::_initGBuffer()
 	{
@@ -256,6 +308,155 @@ namespace M3D_ISICG
 		return true;
 	}
 
+	bool LabWork6::_initPostProcessProgram()
+	{
+		// Chargement shaders
+		const std::string vertexShaderStr	= readFile( _shaderFolder + "shading_pass.vert" );
+		const std::string postProcessShaderStr = readFile( _shaderFolder + "post_process.frag" );
+		GLuint			  vertexShader		= glCreateShader( GL_VERTEX_SHADER );
+		GLuint			  fragmentShader	= glCreateShader( GL_FRAGMENT_SHADER );
+		const GLchar *	  vSrc				= vertexShaderStr.c_str();
+		const GLchar *	  fSrc				   = postProcessShaderStr.c_str();
+		glShaderSource( vertexShader, 1, &vSrc, NULL );
+		glShaderSource( fragmentShader, 1, &fSrc, NULL );
+
+		// Compilation shaders
+		GLint compiled;
+		glCompileShader( vertexShader );
+		glGetShaderiv( vertexShader, GL_COMPILE_STATUS, &compiled );
+		if ( !compiled )
+		{
+			GLchar log[ 1024 ];
+			glGetShaderInfoLog( vertexShader, sizeof( log ), NULL, log );
+			glDeleteShader( vertexShader );
+			glDeleteShader( fragmentShader );
+			std::cerr << "Error compiling vertex shader : " << log << std::endl;
+			return false;
+		}
+
+		glCompileShader( fragmentShader );
+		glGetShaderiv( fragmentShader, GL_COMPILE_STATUS, &compiled );
+		if ( !compiled )
+		{
+			GLchar log[ 1024 ];
+			glGetShaderInfoLog( fragmentShader, sizeof( log ), NULL, log );
+			glDeleteShader( vertexShader );
+			glDeleteShader( fragmentShader );
+			std::cerr << "Error compiling fragment shader : " << log << std::endl;
+			return false;
+		}
+
+		// Creation et link programme
+		_postProcessProgram = glCreateProgram();
+		glAttachShader( _postProcessProgram, vertexShader );
+		glAttachShader( _postProcessProgram, fragmentShader );
+		glLinkProgram( _postProcessProgram );
+
+		GLint linked;
+		glGetProgramiv( _postProcessProgram, GL_LINK_STATUS, &linked );
+		if ( !linked )
+		{
+			GLchar log[ 1024 ];
+			glGetProgramInfoLog( _postProcessProgram, sizeof( log ), NULL, log );
+			std::cerr << "Error linking program : " << log << std::endl;
+			return false;
+		}
+
+		glDeleteShader( vertexShader );
+		glDeleteShader( fragmentShader );
+
+		// Locations uniforms
+		_uGammaLocation = glGetUniformLocation( _postProcessProgram, "uGamma" );
+
+		return true;
+	}
+
+	bool LabWork6::_initShadingPassProgram()
+	{
+		// Chargement shaders
+		const std::string vertexShaderStr	= readFile( _shaderFolder + "shading_pass.vert" );
+		const std::string fragmentShaderStr = readFile( _shaderFolder + "shading_pass.frag" );
+		GLuint			  vertexShader		= glCreateShader( GL_VERTEX_SHADER );
+		GLuint			  fragmentShader	= glCreateShader( GL_FRAGMENT_SHADER );
+		const GLchar *	  vSrc				= vertexShaderStr.c_str();
+		const GLchar *	  fSrc				= fragmentShaderStr.c_str();
+		glShaderSource( vertexShader, 1, &vSrc, NULL );
+		glShaderSource( fragmentShader, 1, &fSrc, NULL );
+
+		// Compilation shaders
+		GLint compiled;
+		glCompileShader( vertexShader );
+		glGetShaderiv( vertexShader, GL_COMPILE_STATUS, &compiled );
+		if ( !compiled )
+		{
+			GLchar log[ 1024 ];
+			glGetShaderInfoLog( vertexShader, sizeof( log ), NULL, log );
+			glDeleteShader( vertexShader );
+			glDeleteShader( fragmentShader );
+			std::cerr << "Error compiling vertex shader : " << log << std::endl;
+			return false;
+		}
+
+		glCompileShader( fragmentShader );
+		glGetShaderiv( fragmentShader, GL_COMPILE_STATUS, &compiled );
+		if ( !compiled )
+		{
+			GLchar log[ 1024 ];
+			glGetShaderInfoLog( fragmentShader, sizeof( log ), NULL, log );
+			glDeleteShader( vertexShader );
+			glDeleteShader( fragmentShader );
+			std::cerr << "Error compiling fragment shader : " << log << std::endl;
+			return false;
+		}
+
+		// Creation et link programme
+		_shadingPassProgram = glCreateProgram();
+		glAttachShader( _shadingPassProgram, vertexShader );
+		glAttachShader( _shadingPassProgram, fragmentShader );
+		glLinkProgram( _shadingPassProgram );
+
+		GLint linked;
+		glGetProgramiv( _shadingPassProgram, GL_LINK_STATUS, &linked );
+		if ( !linked )
+		{
+			GLchar log[ 1024 ];
+			glGetProgramInfoLog( _shadingPassProgram, sizeof( log ), NULL, log );
+			std::cerr << "Error linking program : " << log << std::endl;
+			return false;
+		}
+
+		glDeleteShader( vertexShader );
+		glDeleteShader( fragmentShader );
+
+		// Locations uniforms
+		_lightPositionLocation = glGetUniformLocation( _shadingPassProgram, "uLightPosition" );
+
+		return true;
+	}
+
+	void LabWork6::_initQuad()
+	{
+		// Sommets et indices du quad plein ecran
+		const std::vector<Vec2f>  vertices = { Vec2f( -1.f, 1.f ), Vec2f( 1.f, 1.f ), Vec2f( 1.f, -1.f ), Vec2f( -1.f, -1.f ) };
+		const std::vector<GLuint> indices  = { 0, 3, 2, 0, 2, 1 };
+
+		// VBO
+		glCreateBuffers( 1, &_quadVBO );
+		glNamedBufferData( _quadVBO, vertices.size() * sizeof( Vec2f ), vertices.data(), GL_STATIC_DRAW );
+
+		// VAO
+		glCreateVertexArrays( 1, &_quadVAO );
+		glEnableVertexArrayAttrib( _quadVAO, 0 );
+		glVertexArrayAttribFormat( _quadVAO, 0, 2, GL_FLOAT, GL_FALSE, 0 );
+		glVertexArrayVertexBuffer( _quadVAO, 0, _quadVBO, 0, sizeof( Vec2f ) );
+		glVertexArrayAttribBinding( _quadVAO, 0, 0 );
+
+		// EBO
+		glCreateBuffers( 1, &_quadEBO );
+		glNamedBufferData( _quadEBO, indices.size() * sizeof( GLuint ), indices.data(), GL_STATIC_DRAW );
+		glVertexArrayElementBuffer( _quadVAO, _quadEBO );
+	}
+
 	void LabWork6::_geometryPass()
 	{
 		// Ecriture dans le FBO
@@ -277,6 +478,61 @@ namespace M3D_ISICG
 
 		// Retour au framebuffer par defaut
 		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+	}
+
+	void LabWork6::_shadingPass()
+	{
+		// Ecriture dans le FBO post-process
+		glDisable( GL_DEPTH_TEST );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, _postProcessFBO );
+		glClear( GL_COLOR_BUFFER_BIT );
+
+		// Programme et lumiere
+		glUseProgram( _shadingPassProgram );
+
+		Vec3f lightPosition = Vec3f( _camera.getViewMatrix() * Vec4f( _lightPosition, 1.f ) );
+		glProgramUniform3fv( _shadingPassProgram, _lightPositionLocation, 1, glm::value_ptr( lightPosition ) );
+
+		// Liaison textures G-Buffer
+		for ( int i = 0; i < 5; i++ )
+		{
+			glBindTextureUnit( i, _gBufferTextures[ i ] );
+		}
+
+		// Rendu du quad
+		glBindVertexArray( _quadVAO );
+		glDrawElements( GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0 );
+		glBindVertexArray( 0 );
+
+		// Deliaison textures et FBO
+		for ( int i = 0; i < 5; i++ )
+		{
+			glBindTextureUnit( i, 0 );
+		}
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+	}
+
+	void LabWork6::_postProcessPass()
+	{
+		// Configuration framebuffer par defaut
+		glDisable( GL_DEPTH_TEST );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+		glClear( GL_COLOR_BUFFER_BIT );
+
+		// Programme et gamma
+		glUseProgram( _postProcessProgram );
+		glProgramUniform1f( _postProcessProgram, _uGammaLocation, _gamma );
+
+		// Liaison texture post-process
+		glBindTextureUnit( 0, _postProcessTexture );
+
+		// Rendu du quad
+		glBindVertexArray( _quadVAO );
+		glDrawElements( GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0 );
+		glBindVertexArray( 0 );
+
+		// Deliaison texture
+		glBindTextureUnit( 0, 0 );
 	}
 
 	void LabWork6::_initCamera()

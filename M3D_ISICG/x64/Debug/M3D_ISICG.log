@@ -1,27 +1,5 @@
-﻿  gl3w.c
-  imgui_impl_opengl3.cpp
-  imgui_impl_sdl.cpp
-  imgui.cpp
-  imgui_draw.cpp
-  imgui_tables.cpp
-  imgui_widgets.cpp
-  application.cpp
-  camera.cpp
-  triangle_mesh.cpp
-  triangle_mesh_model.cpp
-C:\Users\lucas\Documents\Master\M3D\src\lab_works\common\models\triangle_mesh.cpp(68,46): warning C4267: 'argument' : conversion de 'size_t' en 'GLsizei', perte possible de données
-  lab_work_1.cpp
-C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_1\lab_work_1.cpp(102,47): warning C4267: 'argument' : conversion de 'size_t' en 'GLsizei', perte possible de données
-  lab_work_manager.cpp
-  lab_work_2.cpp
-C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_2\lab_work_2.cpp(136,45): warning C4267: 'argument' : conversion de 'size_t' en 'GLsizei', perte possible de données
-  lab_work_3.cpp
-C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_3\lab_work_3.cpp(30,58): warning C4267: 'argument' : conversion de 'size_t' en 'GLsizei', perte possible de données
-  lab_work_4.cpp
-  lab_work_5.cpp
+﻿  lab_work_manager.cpp
   lab_work_6.cpp
-  main.cpp
-  image.cpp
   Génération de code en cours...
   M3D_ISICG.vcxproj -> C:\Users\lucas\Documents\Master\M3D\x64\Debug\M3D_ISICG.exe
   0 fichier(s) copiÚ(s)
