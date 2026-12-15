@@ -16,6 +16,7 @@ namespace M3D_ISICG
 			LAB_WORK_4 = 4,
 			LAB_WORK_5 = 5,
 			LAB_WORK_6 = 6,
+			PROJET	   = 7,
 		};
 
 	  public:

@@ -7,6 +7,7 @@ C:\Users\lucas\Documents\Master\M3D\lib\imgui\imgui_tables.cpp;C:\Users\lucas\Do
 C:\Users\lucas\Documents\Master\M3D\lib\imgui\imgui_widgets.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\imgui_widgets.obj
 C:\Users\lucas\Documents\Master\M3D\src\application.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\application.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\common\camera.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\camera.obj
+C:\Users\lucas\Documents\Master\M3D\src\lab_works\common\models\skybox_model.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\skybox_model.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\common\models\triangle_mesh.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\triangle_mesh.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\common\models\triangle_mesh_model.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\triangle_mesh_model.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_1\lab_work_1.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\lab_work_1.obj
@@ -16,5 +17,6 @@ C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_3\lab_work_3.cpp;C:\U
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_4\lab_work_4.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\lab_work_4.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_5\lab_work_5.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\lab_work_5.obj
 C:\Users\lucas\Documents\Master\M3D\src\lab_works\lab_work_6\lab_work_6.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\lab_work_6.obj
+C:\Users\lucas\Documents\Master\M3D\src\lab_works\projet\projet.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\projet.obj
 C:\Users\lucas\Documents\Master\M3D\src\main.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\main.obj
 C:\Users\lucas\Documents\Master\M3D\src\utils\image.cpp;C:\Users\lucas\Documents\Master\M3D\M3D_ISICG\x64\Debug\image.obj
