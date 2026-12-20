@@ -34,16 +34,21 @@ struct SpotLight
 // Sortie
 layout( location = 0 ) out vec4 fragColor;
 
-// Textures G-Buffer
+// Textures G-Buffer et Shadow map
 layout( binding = 0 ) uniform sampler2D uPositionMap;
 layout( binding = 1 ) uniform sampler2D uNormalMap;
 layout( binding = 2 ) uniform sampler2D uAmbientMap;
 layout( binding = 3 ) uniform sampler2D uDiffuseMap;
 layout( binding = 4 ) uniform sampler2D uSpecularMap;
+layout( binding = 5 ) uniform sampler2D uShadowMap;
 
 // Uniforms
 uniform vec3			 uBgColor;
 uniform float			 uAmbientFactor;
+uniform mat4			 uViewToLightMatrix;
+uniform bool			 uEnableShadows;
+uniform bool			 uUsePCF;
+uniform float			 uShadowBias;
 uniform DirectionalLight uDirLight;
 uniform int				 uNbPointLights;
 uniform PointLight		 uPointLights[ MAX_POINT_LIGHTS ];
@@ -68,6 +73,36 @@ float computeAttenuation( float dist, float radius )
 	float r2	  = ratio * ratio;
 	float falloff = 1.0 - r2 * r2;
 	return ( falloff * falloff ) / ( dist * dist + 1.0 );
+}
+
+// Shadow mapping
+float computeShadow( vec3 fragPosView, vec3 N, vec3 L )
+{
+	vec4 fragPosLightSpace = uViewToLightMatrix * vec4( fragPosView, 1.0 );
+	vec3 projCoords		   = ( fragPosLightSpace.xyz / fragPosLightSpace.w ) * 0.5 + 0.5;
+
+	if ( projCoords.z > 1.0 )
+		return 0.0;
+
+	float bias = max( uShadowBias * ( 1.0 - dot( N, L ) ), uShadowBias * 0.2 );
+
+	if ( !uUsePCF )
+	{
+		float closestDepth = texture( uShadowMap, projCoords.xy ).r;
+		return ( projCoords.z - bias > closestDepth ) ? 1.0 : 0.0;
+	}
+
+	float shadow	= 0.0;
+	vec2  texelSize = 1.0 / textureSize( uShadowMap, 0 );
+	for ( int x = -1; x <= 1; ++x )
+	{
+		for ( int y = -1; y <= 1; ++y )
+		{
+			float pcfDepth = texture( uShadowMap, projCoords.xy + vec2( x, y ) * texelSize ).r;
+			shadow += ( projCoords.z - bias > pcfDepth ) ? 1.0 : 0.0;
+		}
+	}
+	return shadow / 9.0;
 }
 
 void main()
@@ -97,8 +132,9 @@ void main()
 	// Directional light
 	if ( uDirLight.enabled )
 	{
-		vec3 L		  = normalize( -uDirLight.direction );
-		vec3 radiance = uDirLight.color * uDirLight.intensity;
+		vec3  L		   = normalize( -uDirLight.direction );
+		float shadow   = uEnableShadows ? computeShadow( fragPosition, N, L ) : 0.0;
+		vec3  radiance = uDirLight.color * uDirLight.intensity * ( 1.0 - shadow );
 		totalColor += computeBlinnPhong( N, V, L, diffuseColor, specularColor, shininess, radiance );
 	}
 

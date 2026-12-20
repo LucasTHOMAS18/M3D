@@ -94,14 +94,18 @@ namespace M3D_ISICG
 		void _initLights();
 		bool _initGBuffer();
 		void _destroyGBuffer();
+		bool _initShadowMap();
+		void _destroyShadowMap();
 		bool _initPostProcessFBO();
 		void _destroyPostProcessFBO();
 		bool _initGeometryPassProgram();
+		bool _initShadowPassProgram();
 		bool _initShadingPassProgram();
 		bool _initSkyboxProgram();
 		bool _initPostProcessProgram();
 		void _initQuad();
 
+		void _shadowPass();
 		void _geometryPass();
 		void _shadingPass();
 		void _skyboxPass();
@@ -114,6 +118,7 @@ namespace M3D_ISICG
 
 		// Shaders
 		GLuint _geometryPassProgram = GL_INVALID_INDEX;
+		GLuint _shadowPassProgram	= GL_INVALID_INDEX;
 		GLuint _shadingPassProgram	= GL_INVALID_INDEX;
 		GLuint _skyboxProgram		= GL_INVALID_INDEX;
 		GLuint _postProcessProgram	= GL_INVALID_INDEX;
@@ -121,18 +126,25 @@ namespace M3D_ISICG
 		static const std::string _shaderFolder;
 
 		// Uniform locations
-		GLint					  _mvpMatrixLocation	  = -1;
-		GLint					  _modelViewLocation	  = -1;
-		GLint					  _normalMatrixLocation	  = -1;
-		GLint					  _uBgColorLocation		  = -1;
-		GLint					  _uAmbientFactorLocation = -1;
-		GLint					  _uNbPointLightsLocation = -1;
+		GLint					  _mvpMatrixLocation		  = -1;
+		GLint					  _modelViewLocation		  = -1;
+		GLint					  _normalMatrixLocation		  = -1;
+		GLint					  _uShadowLightSpaceLocation  = -1;
+		GLint					  _uShadowModelLocation		  = -1;
+		GLint					  _uBgColorLocation			  = -1;
+		GLint					  _uAmbientFactorLocation	  = -1;
+		GLint					  _uNbPointLightsLocation	  = -1;
+		GLint					  _uViewToLightMatrixLocation = -1;
+		GLint					  _uEnableShadowsLocation	  = -1;
+		GLint					  _uUsePCFLocation			  = -1;
+		GLint					  _uShadowBiasLocation		  = -1;
 		DirectionalLightLocations _dirLightLocations;
 		PointLightLocations		  _pointLightLocations[ MAX_POINT_LIGHTS ];
 		SpotLightLocations		  _spotLightLocations;
 		GLint					  _uSkyboxViewLocation = -1;
 		GLint					  _uSkyboxProjLocation = -1;
 		GLint					  _uGammaLocation	   = -1;
+		GLint					  _uShowDepthLocation  = -1;
 
 		// Camera
 		Camera _camera;
@@ -151,6 +163,15 @@ namespace M3D_ISICG
 		std::vector<PointLight> _pointLights;
 		int						_selectedPointLight = 0;
 		SpotLight				_spotLight;
+
+		// Shadow map
+		GLuint _shadowFBO		= GL_INVALID_INDEX;
+		GLuint _shadowMap		= GL_INVALID_INDEX;
+		int	   _shadowMapSize	= 2048;
+		Mat4f  _lightSpaceMatrix = MAT4F_ID;
+		bool   _enableShadows	= true;
+		bool   _usePCF			= true;
+		float  _shadowBias		= 0.002f;
 
 		// G-Buffer
 		GLuint _FBO					 = GL_INVALID_INDEX;

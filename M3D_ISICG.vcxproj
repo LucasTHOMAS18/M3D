@@ -78,6 +78,8 @@
     <None Include="src\lab_works\projet\shaders\post_process.frag" />
     <None Include="src\lab_works\projet\shaders\shading_pass.frag" />
     <None Include="src\lab_works\projet\shaders\shading_pass.vert" />
+    <None Include="src\lab_works\projet\shaders\shadow_pass.frag" />
+    <None Include="src\lab_works\projet\shaders\shadow_pass.vert" />
     <None Include="src\lab_works\projet\shaders\skybox.frag" />
     <None Include="src\lab_works\projet\shaders\skybox.vert" />
   </ItemGroup>

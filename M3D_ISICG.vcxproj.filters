@@ -219,6 +219,12 @@
     <None Include="src\lab_works\projet\shaders\shading_pass.vert">
       <Filter>Source Files\lab_works\projet\shaders</Filter>
     </None>
+    <None Include="src\lab_works\projet\shaders\shadow_pass.frag">
+      <Filter>Source Files\lab_works\projet\shaders</Filter>
+    </None>
+    <None Include="src\lab_works\projet\shaders\shadow_pass.vert">
+      <Filter>Source Files\lab_works\projet\shaders</Filter>
+    </None>
     <None Include="src\lab_works\projet\shaders\skybox.frag">
       <Filter>Source Files\lab_works\projet\shaders</Filter>
     </None>

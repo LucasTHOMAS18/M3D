@@ -19,6 +19,8 @@ namespace M3D_ISICG
 
 		if ( _geometryPassProgram != GL_INVALID_INDEX )
 			glDeleteProgram( _geometryPassProgram );
+		if ( _shadowPassProgram != GL_INVALID_INDEX )
+			glDeleteProgram( _shadowPassProgram );
 		if ( _shadingPassProgram != GL_INVALID_INDEX )
 			glDeleteProgram( _shadingPassProgram );
 		if ( _skyboxProgram != GL_INVALID_INDEX )
@@ -27,6 +29,7 @@ namespace M3D_ISICG
 			glDeleteProgram( _postProcessProgram );
 
 		_destroyGBuffer();
+		_destroyShadowMap();
 		_destroyPostProcessFBO();
 
 		if ( _quadVAO != GL_INVALID_INDEX )
@@ -50,6 +53,8 @@ namespace M3D_ISICG
 		// Programmes shaders
 		if ( !_initGeometryPassProgram() )
 			return false;
+		if ( !_initShadowPassProgram() )
+			return false;
 		if ( !_initShadingPassProgram() )
 			return false;
 		if ( !_initSkyboxProgram() )
@@ -69,8 +74,10 @@ namespace M3D_ISICG
 		if ( !_skybox.load( "skybox", "data/skybox" ) )
 			return false;
 
-		// Setup G-Buffer, Post-Process FBO et Quad
+		// Setup G-Buffer, Shadow Map, Post-Process FBO et Quad
 		if ( !_initGBuffer() )
+			return false;
+		if ( !_initShadowMap() )
 			return false;
 		if ( !_initPostProcessFBO() )
 			return false;
@@ -85,6 +92,10 @@ namespace M3D_ISICG
 
 	void Projet::render()
 	{
+		// Shadow pass
+		if ( _enableShadows && _dirLight.enabled )
+			_shadowPass();
+
 		// Geometry pass
 		_geometryPass();
 
@@ -95,6 +106,30 @@ namespace M3D_ISICG
 			if ( _enableSkybox )
 				_skyboxPass();
 			_postProcessPass();
+		}
+		else if ( _selectedTexture == 6 )
+		{
+			// Affichage Shadow Map
+			glDisable( GL_DEPTH_TEST );
+			glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+			glClearColor( 0.f, 0.f, 0.f, 1.f );
+			glClear( GL_COLOR_BUFFER_BIT );
+
+			const int size = std::min( getWindowWidth(), getWindowHeight() );
+			const int x	   = ( getWindowWidth() - size ) / 2;
+			const int y	   = ( getWindowHeight() - size ) / 2;
+			glViewport( x, y, size, size );
+
+			glUseProgram( _postProcessProgram );
+			glProgramUniform1i( _postProcessProgram, _uShowDepthLocation, 1 );
+			glBindTextureUnit( 0, _shadowMap );
+
+			glBindVertexArray( _quadVAO );
+			glDrawElements( GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0 );
+			glBindVertexArray( 0 );
+
+			glBindTextureUnit( 0, 0 );
+			glViewport( 0, 0, getWindowWidth(), getWindowHeight() );
 		}
 		else
 		{
@@ -158,6 +193,9 @@ namespace M3D_ISICG
 			ImGui::DragFloat3( "Direction", glm::value_ptr( _dirLight.direction ), 0.02f, -1.f, 1.f );
 			ImGui::ColorEdit3( "Couleur", glm::value_ptr( _dirLight.color ) );
 			ImGui::SliderFloat( "Intensite", &_dirLight.intensity, 0.f, 5.f );
+			ImGui::Checkbox( "Ombres", &_enableShadows );
+			ImGui::Checkbox( "PCF", &_usePCF );
+			ImGui::SliderFloat( "Shadow Bias", &_shadowBias, 0.0001f, 0.02f, "%.4f" );
 			ImGui::PopID();
 		}
 
@@ -218,10 +256,10 @@ namespace M3D_ISICG
 		}
 
 		// G-Buffer
-		const char * textures[] = { "Shading", "Position", "Normal", "Ambient", "Diffuse", "Specular" };
+		const char * textures[] = { "Shading", "Position", "Normal", "Ambient", "Diffuse", "Specular", "Shadow Map" };
 		if ( ImGui::BeginListBox( "G-Buffer" ) )
 		{
-			for ( int i = 0; i < 6; i++ )
+			for ( int i = 0; i < 7; i++ )
 			{
 				const bool isSelected = ( _selectedTexture == i );
 				if ( ImGui::Selectable( textures[ i ], isSelected ) )
@@ -432,6 +470,46 @@ namespace M3D_ISICG
 		}
 	}
 
+	bool Projet::_initShadowMap()
+	{
+		glCreateFramebuffers( 1, &_shadowFBO );
+		glCreateTextures( GL_TEXTURE_2D, 1, &_shadowMap );
+
+		glTextureStorage2D( _shadowMap, 1, GL_DEPTH_COMPONENT32F, _shadowMapSize, _shadowMapSize );
+		glTextureParameteri( _shadowMap, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		glTextureParameteri( _shadowMap, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		glTextureParameteri( _shadowMap, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER );
+		glTextureParameteri( _shadowMap, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER );
+		const float borderColor[ 4 ] = { 1.f, 1.f, 1.f, 1.f };
+		glTextureParameterfv( _shadowMap, GL_TEXTURE_BORDER_COLOR, borderColor );
+
+		glNamedFramebufferTexture( _shadowFBO, GL_DEPTH_ATTACHMENT, _shadowMap, 0 );
+		glNamedFramebufferDrawBuffer( _shadowFBO, GL_NONE );
+		glNamedFramebufferReadBuffer( _shadowFBO, GL_NONE );
+
+		if ( glCheckNamedFramebufferStatus( _shadowFBO, GL_FRAMEBUFFER ) != GL_FRAMEBUFFER_COMPLETE )
+		{
+			std::cerr << "Error creating Shadow Map FBO" << std::endl;
+			return false;
+		}
+
+		return true;
+	}
+
+	void Projet::_destroyShadowMap()
+	{
+		if ( _shadowFBO != GL_INVALID_INDEX )
+		{
+			glDeleteFramebuffers( 1, &_shadowFBO );
+			_shadowFBO = GL_INVALID_INDEX;
+		}
+		if ( _shadowMap != GL_INVALID_INDEX )
+		{
+			glDeleteTextures( 1, &_shadowMap );
+			_shadowMap = GL_INVALID_INDEX;
+		}
+	}
+
 	bool Projet::_initGeometryPassProgram()
 	{
 		if ( !_createProgram( _geometryPassProgram, "geometry_pass.vert", "geometry_pass.frag" ) )
@@ -444,14 +522,29 @@ namespace M3D_ISICG
 		return true;
 	}
 
+	bool Projet::_initShadowPassProgram()
+	{
+		if ( !_createProgram( _shadowPassProgram, "shadow_pass.vert", "shadow_pass.frag" ) )
+			return false;
+
+		_uShadowLightSpaceLocation = glGetUniformLocation( _shadowPassProgram, "uLightSpaceMatrix" );
+		_uShadowModelLocation	   = glGetUniformLocation( _shadowPassProgram, "uModelMatrix" );
+
+		return true;
+	}
+
 	bool Projet::_initShadingPassProgram()
 	{
 		if ( !_createProgram( _shadingPassProgram, "shading_pass.vert", "shading_pass.frag" ) )
 			return false;
 
 		// General
-		_uBgColorLocation		= glGetUniformLocation( _shadingPassProgram, "uBgColor" );
-		_uAmbientFactorLocation = glGetUniformLocation( _shadingPassProgram, "uAmbientFactor" );
+		_uBgColorLocation			= glGetUniformLocation( _shadingPassProgram, "uBgColor" );
+		_uAmbientFactorLocation		= glGetUniformLocation( _shadingPassProgram, "uAmbientFactor" );
+		_uViewToLightMatrixLocation = glGetUniformLocation( _shadingPassProgram, "uViewToLightMatrix" );
+		_uEnableShadowsLocation		= glGetUniformLocation( _shadingPassProgram, "uEnableShadows" );
+		_uUsePCFLocation			= glGetUniformLocation( _shadingPassProgram, "uUsePCF" );
+		_uShadowBiasLocation		= glGetUniformLocation( _shadingPassProgram, "uShadowBias" );
 
 		// Directional light
 		_dirLightLocations.direction = glGetUniformLocation( _shadingPassProgram, "uDirLight.direction" );
@@ -499,7 +592,8 @@ namespace M3D_ISICG
 		if ( !_createProgram( _postProcessProgram, "shading_pass.vert", "post_process.frag" ) )
 			return false;
 
-		_uGammaLocation = glGetUniformLocation( _postProcessProgram, "uGamma" );
+		_uGammaLocation		= glGetUniformLocation( _postProcessProgram, "uGamma" );
+		_uShowDepthLocation = glGetUniformLocation( _postProcessProgram, "uShowDepth" );
 
 		return true;
 	}
@@ -550,6 +644,32 @@ namespace M3D_ISICG
 		_spotLight.attachToCamera = true;
 	}
 
+	void Projet::_shadowPass()
+	{
+		const Vec3f dirWorld = glm::length( _dirLight.direction ) > 0.001f ? glm::normalize( _dirLight.direction ) : Vec3f( 0.f, -1.f, 0.f );
+		const Vec3f center	 = Vec3f( 0.f, 1.5f, 0.f );
+		const Vec3f lightPos = center - dirWorld * 10.f;
+		const Vec3f up		 = ( std::abs( dirWorld.y ) > 0.99f ) ? Vec3f( 0.f, 0.f, 1.f ) : Vec3f( 0.f, 1.f, 0.f );
+
+		const Mat4f lightView = glm::lookAt( lightPos, center, up );
+		const Mat4f lightProj = glm::ortho( -7.5f, 7.5f, -7.5f, 7.5f, 0.5f, 22.f );
+		_lightSpaceMatrix	  = lightProj * lightView;
+
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, _shadowFBO );
+		glViewport( 0, 0, _shadowMapSize, _shadowMapSize );
+		glEnable( GL_DEPTH_TEST );
+		glClear( GL_DEPTH_BUFFER_BIT );
+
+		glUseProgram( _shadowPassProgram );
+		glProgramUniformMatrix4fv( _shadowPassProgram, _uShadowLightSpaceLocation, 1, GL_FALSE, glm::value_ptr( _lightSpaceMatrix ) );
+		glProgramUniformMatrix4fv( _shadowPassProgram, _uShadowModelLocation, 1, GL_FALSE, glm::value_ptr( _model._transformation ) );
+
+		_model.render( _shadowPassProgram );
+
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+		glViewport( 0, 0, getWindowWidth(), getWindowHeight() );
+	}
+
 	void Projet::_geometryPass()
 	{
 		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, _FBO );
@@ -583,8 +703,13 @@ namespace M3D_ISICG
 		const Mat4f & viewMatrix = _camera.getViewMatrix();
 
 		// General
+		const Mat4f viewToLightMatrix = _lightSpaceMatrix * glm::inverse( viewMatrix );
 		glProgramUniform3fv( _shadingPassProgram, _uBgColorLocation, 1, glm::value_ptr( _bgColor ) );
 		glProgramUniform1f( _shadingPassProgram, _uAmbientFactorLocation, _ambientFactor );
+		glProgramUniformMatrix4fv( _shadingPassProgram, _uViewToLightMatrixLocation, 1, GL_FALSE, glm::value_ptr( viewToLightMatrix ) );
+		glProgramUniform1i( _shadingPassProgram, _uEnableShadowsLocation, _enableShadows ? 1 : 0 );
+		glProgramUniform1i( _shadingPassProgram, _uUsePCFLocation, _usePCF ? 1 : 0 );
+		glProgramUniform1f( _shadingPassProgram, _uShadowBiasLocation, _shadowBias );
 
 		// Directional light
 		const Vec3f dirWorld = glm::length( _dirLight.direction ) > 0.001f ? glm::normalize( _dirLight.direction ) : Vec3f( 0.f, -1.f, 0.f );
@@ -630,11 +755,12 @@ namespace M3D_ISICG
 		glProgramUniform1f( _shadingPassProgram, _spotLightLocations.outerCos, glm::cos( glm::radians( _spotLight.outerAngleDeg ) ) );
 		glProgramUniform1i( _shadingPassProgram, _spotLightLocations.enabled, _spotLight.enabled ? 1 : 0 );
 
-		// G-Buffer
+		// G-Buffer et Shadow map
 		for ( int i = 0; i < 5; i++ )
 		{
 			glBindTextureUnit( i, _gBufferTextures[ i ] );
 		}
+		glBindTextureUnit( 5, _shadowMap );
 
 		glBindVertexArray( _quadVAO );
 		glDrawElements( GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0 );
@@ -644,6 +770,7 @@ namespace M3D_ISICG
 		{
 			glBindTextureUnit( i, 0 );
 		}
+		glBindTextureUnit( 5, 0 );
 		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
 	}
 
@@ -672,6 +799,7 @@ namespace M3D_ISICG
 		glClear( GL_COLOR_BUFFER_BIT );
 
 		glUseProgram( _postProcessProgram );
+		glProgramUniform1i( _postProcessProgram, _uShowDepthLocation, 0 );
 		glProgramUniform1f( _postProcessProgram, _uGammaLocation, _gamma );
 
 		glBindTextureUnit( 0, _postProcessTexture );
@@ -686,7 +814,8 @@ namespace M3D_ISICG
 	void Projet::_initCamera()
 	{
 		_camera = Camera();
-		_camera.setPosition( Vec3f( 0.f, 1.f, 3.f ) );
+		_camera.setPosition( Vec3f( 2.35f, 0.75f, -0.1f ) );
+		_camera.setLookAt( Vec3f( -3.0f, 1.95f, -0.1f ) );
 		_camera.setScreenSize( getWindowWidth(), getWindowHeight() );
 		_camera.setFovy( _fovy );
 	}
